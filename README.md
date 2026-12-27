@@ -52,10 +52,16 @@ The first build takes a few minutes. The server listens on `http://localhost:300
 Check it's working:
 
 ```bash
-curl localhost:3000/internal/health
+curl localhost:3000/internal/live
 ```
 
-You should see `"status": "ok"`.
+You should see `{"status":"ok"}`. This is a local liveness check and does not contact TikTok; Docker's healthcheck uses it. For detailed readiness, including the TLS backend and a real upstream request, call:
+
+```bash
+curl -i localhost:3000/internal/health
+```
+
+`/internal/health` returns HTTP 200 with `"status": "ok"` when the upstream probe succeeds, and HTTP 503 with `"status": "degraded"` when it fails.
 
 ### Without Docker
 
@@ -67,6 +73,8 @@ pnpm run setup
 pnpm run build
 pnpm run start:prod
 ```
+
+`pnpm run start:prod` loads `.env` when present. For other Node launch commands, export the variables in your shell.
 
 ### Common Issues
 
@@ -306,7 +314,7 @@ When the request itself fails, you get:
 
 ## Configuration
 
-Copy `.env.example` to `.env`, edit it, then run `pnpm run dev` again.
+Copy `.env.example` to `.env`, edit it, then run `pnpm run dev` or `pnpm run start:prod` again.
 
 ```bash
 cp .env.example .env
@@ -317,6 +325,7 @@ cp .env.example .env
 | `PORT` | `3000` | Server port |
 | `TIKTOK_MIN_REQUEST_INTERVAL_MS` | `2000` | Minimum gap between requests to TikTok. Raise it if you get throttled |
 | `TIKTOK_MAX_CONCURRENT_REQUESTS` | `2` | |
+| `TIKTOK_TLS_BACKEND` | `auto` (`curl_cffi` in Docker) | Backend order for Chrome TLS: `auto`, `curl_cffi`, or `node-tls-client` |
 | `TIKTOK_PROXY_URL` | | Optional proxy, e.g. `http://user:pass@host:8080` |
 | `LOG_LEVEL` | | Set to `debug` for verbose logs |
 

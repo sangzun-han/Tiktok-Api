@@ -160,15 +160,6 @@ export class TiktokService {
     return this.client.get('/api/music/detail/', { musicId });
   }
 
-  async getSessionState(): Promise<TiktokResponse> {
-    return this.client.get(
-      '/passport/token/beat/web/',
-      // Passport service uses its own app id.
-      { device_platform: 'web', aid: '1459', scene: 'active' },
-      { sign: false, bare: true, allowEmpty: true },
-    );
-  }
-
   async getUserList(
     secUid: string,
     scene: 'followers' | 'following',

@@ -11,7 +11,7 @@
     "stop": "docker compose down",
     "logs": "docker compose logs -f",
     "start:dev": "nest start --watch",
-    "start:prod": "node dist/main.js",
+    "start:prod": "node --env-file-if-exists=.env dist/main.js",
     "setup": "python3 -m pip install --user curl_cffi || pip3 install --user curl_cffi",
     "typecheck": "tsc --noEmit"
   },

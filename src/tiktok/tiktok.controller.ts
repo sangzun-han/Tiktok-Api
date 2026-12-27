@@ -8,9 +8,10 @@ import {
   Post,
   Query,
   Req,
+  Res,
   UseInterceptors,
 } from '@nestjs/common';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { TiktokService } from './tiktok.service';
 import { TiktokResponse } from './tiktok.client';
 import { UpstreamHeadersInterceptor } from './upstream-headers.interceptor';
@@ -161,11 +162,20 @@ export class InternalController {
     @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
 
+  @Get('live')
+  live(): { status: 'ok' } {
+    return { status: 'ok' };
+  }
+
   @Get('health')
-  async health(@Req() req: Request & { id?: string }): Promise<unknown> {
+  async health(
+    @Req() req: Request & { id?: string },
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<unknown> {
     const probe = await this.tiktok.probe();
     const impersonator = this.http.impersonatorStatus;
     const chromeHandshake = impersonator.inUse === 'tls';
+    response.status(probe.ok ? 200 : 503);
 
     return {
       status: probe.ok ? 'ok' : 'degraded',
@@ -214,12 +224,6 @@ export class InternalController {
   async currentSession(): Promise<unknown> {
     await this.session.get();
     return this.session.describe();
-  }
-
-  @Get('session-state')
-  async sessionState(): Promise<unknown> {
-    const response = await this.tiktok.getSessionState();
-    return response.data;
   }
 
   @Post('session/reset')
