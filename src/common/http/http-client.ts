@@ -68,7 +68,8 @@ export class HttpClient implements OnModuleDestroy {
     this.dispatcher = HttpClient.createDispatcher(config.tiktok.proxyUrl, config.tiktok.http2);
     this.logger.log(
       config.tiktok.transport === 'tls'
-        ? 'Transport: tls (Chrome ClientHello via node-tls-client).'
+        ? `Transport: tls requested (backend preference: ${config.tiktok.tlsBackend}; ` +
+            'selected on the first request).'
         : 'Transport: undici (Node/OpenSSL ClientHello). Six API paths will refuse ' +
             'this handshake; set TIKTOK_TRANSPORT=tls to reach them.',
     );

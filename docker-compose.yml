@@ -10,4 +10,5 @@ services:
     environment:
       PORT: ${PORT:-3000}
       TIKTOK_MIN_REQUEST_INTERVAL_MS: ${TIKTOK_MIN_REQUEST_INTERVAL_MS:-2000}
+      TIKTOK_TLS_BACKEND: ${TIKTOK_TLS_BACKEND:-curl_cffi}
     restart: unless-stopped

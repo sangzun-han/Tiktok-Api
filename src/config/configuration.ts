@@ -2,6 +2,8 @@ export const DEFAULT_USER_AGENT =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 ' +
   '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
+export type TlsBackendPreference = 'auto' | 'curl_cffi' | 'node-tls-client';
+
 export interface AppConfig {
   server: {
     port: number;
@@ -21,6 +23,7 @@ export interface AppConfig {
     retryBaseDelayMs: number;
     userAgent: string;
     transport: 'undici' | 'tls';
+    tlsBackend: TlsBackendPreference;
     tlsClientIdentifier: string;
     pythonPath?: string;
     minRequestIntervalMs: number;
@@ -60,6 +63,16 @@ function bool(value: string | undefined, fallback: boolean): boolean {
   return ['1', 'true', 'yes', 'on'].includes(value.trim().toLowerCase());
 }
 
+function tlsBackend(value: string | undefined): TlsBackendPreference {
+  const normalized = str(value, 'auto').toLowerCase();
+  if (normalized === 'auto' || normalized === 'curl_cffi' || normalized === 'node-tls-client') {
+    return normalized;
+  }
+  throw new Error(
+    `Expected TIKTOK_TLS_BACKEND to be auto, curl_cffi, or node-tls-client but received "${value}"`,
+  );
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   return {
     server: {
@@ -80,11 +93,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       retryBaseDelayMs: num(env.TIKTOK_RETRY_BASE_DELAY_MS, 400),
       userAgent: str(env.TIKTOK_USER_AGENT, DEFAULT_USER_AGENT),
       transport: env.TIKTOK_TRANSPORT === 'undici' ? 'undici' : 'tls',
+      tlsBackend: tlsBackend(env.TIKTOK_TLS_BACKEND),
       tlsClientIdentifier: str(env.TIKTOK_TLS_CLIENT, 'chrome_131'),
       pythonPath: str(env.TIKTOK_PYTHON, 'python3'),
       signerSdkVersion: optional(env.TIKTOK_SIGNER_SDK_VERSION),
       signerScmVersion: optional(env.TIKTOK_SIGNER_SCM_VERSION),
-      minRequestIntervalMs: num(env.TIKTOK_MIN_REQUEST_INTERVAL_MS, 400),
+      minRequestIntervalMs: num(env.TIKTOK_MIN_REQUEST_INTERVAL_MS, 2_000),
       maxConcurrentRequests: num(env.TIKTOK_MAX_CONCURRENT_REQUESTS, 2),
       retryOnThrottle: bool(env.TIKTOK_RETRY_ON_THROTTLE, true),
       throttleBackoffBaseMs: num(env.TIKTOK_THROTTLE_BACKOFF_BASE_MS, 1_500),

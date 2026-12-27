@@ -125,14 +125,21 @@ export class TlsImpersonateTransport implements OnModuleDestroy {
   }
 
   private async select(): Promise<void> {
-    if (await this.tryAddon()) {
-      this.chosen = 'node-tls-client';
-      this.logger.log('Transport: tls via node-tls-client (Chrome ClientHello)');
-      return;
-    }
-    if (await this.tryBridge()) {
-      this.chosen = 'curl_cffi';
-      this.logger.log('Transport: tls via curl_cffi (Chrome ClientHello, out of process)');
+    const order: Array<'node-tls-client' | 'curl_cffi'> =
+      this.config.tiktok.tlsBackend === 'curl_cffi'
+        ? ['curl_cffi', 'node-tls-client']
+        : ['node-tls-client', 'curl_cffi'];
+
+    for (const backend of order) {
+      const started = backend === 'curl_cffi' ? await this.tryBridge() : await this.tryAddon();
+      if (!started) continue;
+
+      this.chosen = backend;
+      this.logger.log(
+        backend === 'curl_cffi'
+          ? 'Transport: tls via curl_cffi (Chrome ClientHello, out of process)'
+          : 'Transport: tls via node-tls-client (Chrome ClientHello)',
+      );
       return;
     }
     this.logger.warn(
